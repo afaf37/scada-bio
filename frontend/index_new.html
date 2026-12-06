@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCADA Biométrique — ENSET</title>
+<style>
+
+/* ══ RESET ══════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#333;}
+
+/* ══ NAVBAR ══════════════════════════ */
+.navbar{
+  position:fixed;top:0;left:0;right:0;height:54px;
+  background:linear-gradient(90deg,#0d1b6e,#1a237e);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;z-index:999;
+  box-shadow:0 2px 12px rgba(0,0,0,0.3);
+}
+.navbar-brand{
+  display:flex;align-items:center;gap:10px;
+  color:white;font-size:15px;font-weight:600;
+}
+.dot{
+  width:8px;height:8px;background:#4caf50;
+  border-radius:50%;animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%,100%{opacity:1;transform:scale(1);}
+  50%{opacity:0.5;transform:scale(1.4);}
+}
+.navbar-right{display:flex;align-items:center;gap:12px;}
+#nav-user{
+  display:none;align-items:center;gap:8px;
+  color:rgba(255,255,255,0.9);font-size:13px;
+}
+#btn-logout{
+  display:none;
+  background:rgba(255,255,255,0.15);color:white;
+  border:1px solid rgba(255,255,255,0.3);
+  padding:6px 14px;border-radius:20px;
+  cursor:pointer;font-size:12px;
+}
+#btn-logout:hover{background:rgba(255,255,255,0.25);}
+
+/* ══ LAYOUT ══════════════════════════ */
+.layout{display:flex;margin-top:54px;min-height:calc(100vh - 54px);}
+
+/* ══ SIDEBAR ══════════════════════════ */
+.sidebar{
+  width:210px;background:white;
+  border-right:1px solid #eee;
+  padding:16px 0;display:none;flex-shrink:0;
+  box-shadow:2px 0 8px rgba(0,0,0,0.04);
+}
+.sidebar.visible{display:block;}
+.sidebar-label{
+  font-size:10px;font-weight:700;color:#bbb;
+  letter-spacing:1.5px;text-transform:uppercase;
+  padding:0 20px 10px;
+}
+.sidebar-item{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 20px;cursor:pointer;
+  font-size:13px;color:#666;border:none;
+  background:none;width:100%;text-align:left;
+  transition:all 0.15s;
+  border-left:3px solid transparent;
+}
+.sidebar-item:hover{background:#f5f7ff;color:#1a237e;}
+.sidebar-item.active{
+  background:#eef0fb;color:#1a237e;
+  font-weight:600;border-left-color:#1a237e;
+}
+
+/* ══ CONTENU ══════════════════════════ */
+.main-content{flex:1;padding:28px;overflow-y:auto;}
+
+/* ══ ÉCRANS ══════════════════════════ */
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* ══ LOGIN ══════════════════════════ */
+.login-page{
+  min-height:calc(100vh - 54px);
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#e8eaf6,#f0f2f5);
+  padding:20px;
+}
+.login-box{
+  background:white;border-radius:16px;
+  padding:40px 36px;width:100%;max-width:420px;
+  box-shadow:0 8px 40px rgba(26,35,126,0.12);
+  animation:fadeUp 0.4s ease;
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-icon{
+  width:66px;height:66px;
+  background:linear-gradient(135deg,#1a237e,#3949ab);
+  border-radius:16px;font-size:28px;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 14px;
+  box-shadow:0 4px 16px rgba(26,35,126,0.3);
+}
+.login-logo h2{font-size:20px;color:#1a237e;font-weight:700;}
+.login-logo p{font-size:13px;color:#aaa;margin-top:4px;}
+.login-hint{
+  text-align:center;font-size:12px;color:#bbb;
+  margin-top:16px;line-height:1.7;
+  background:#f9f9f9;border-radius:8px;padding:10px;
+}
+
+/* ══ FORMULAIRES ══════════════════════ */
+.form-group{margin-bottom:16px;}
+.form-group label{
+  display:block;font-size:11px;font-weight:700;
+  color:#666;margin-bottom:6px;
+  text-transform:uppercase;letter-spacing:0.5px;
+}
+.form-group input,
+.form-group select,
+input[type=text],input[type=password],select{
+  width:100%;padding:11px 14px;
+  border:1.5px solid #e0e0e0;border-radius:8px;
+  font-size:14px;background:#fafafa;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+input:focus,select:focus{
+  outline:none;border-color:#1a237e;
+  box-shadow:0 0 0 3px rgba(26,35,126,0.08);
+  background:white;
+}
+
+/* ══ BOUTONS ══════════════════════════ */
+.btn{
+  padding:10px 18px;border:none;border-radius:8px;
+  cursor:pointer;font-size:13px;font-weight:600;
+  transition:all 0.15s;letter-spacing:0.3px;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{
+  background:linear-gradient(135deg,#1a237e,#3949ab);
+  color:white;width:100%;padding:13px;font-size:14px;
+  box-shadow:0 4px 14px rgba(26,35,126,0.3);
+}
+.btn-primary:hover{box-shadow:0 6px 18px rgba(26,35,126,0.4);}
+.btn-read{background:#607d8b;color:white;}
+.btn-low{background:#388e3c;color:white;}
+.btn-high{background:#f57c00;color:white;}
+.btn-critical{
+  background:linear-gradient(135deg,#c62828,#e53935);
+  color:white;box-shadow:0 2px 8px rgba(229,57,53,0.3);
+}
+.btn-danger{background:#b71c1c;color:white;}
+.btn-outline{background:white;color:#1a237e;border:1.5px solid #1a237e;}
+.btn-outline:hover{background:#f0f2ff;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+
+/* ══ CARTES ══════════════════════════ */
+.card{
+  background:white;border-radius:12px;padding:24px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.06);
+  margin-bottom:20px;border:1px solid #f0f0f0;
+}
+.card-title{
+  font-size:15px;font-weight:700;color:#1a237e;
+  margin-bottom:20px;padding-bottom:12px;
+  border-bottom:2px solid #eef0fb;
+  display:flex;align-items:center;gap:8px;
+}
+
+/* ══ HERO ══════════════════════════ */
+.hero{
+  background:linear-gradient(135deg,#0d1b6e,#283593,#3949ab);
+  color:white;border-radius:14px;
+  padding:24px 28px;margin-bottom:24px;
+  display:flex;justify-content:space-between;align-items:center;
+  box-shadow:0 4px 20px rgba(26,35,126,0.25);
+}
+.hero h2{font-size:20px;font-weight:700;margin-bottom:4px;}
+.hero p{font-size:13px;opacity:0.8;}
+.hero-badge{
+  background:rgba(255,255,255,0.15);
+  border:1px solid rgba(255,255,255,0.3);
+  border-radius:20px;padding:8px 18px;
+  font-size:12px;font-weight:700;letter-spacing:1px;
+}
+
+/* ══ CAPTEURS ══════════════════════ */
+.sensor-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:14px;margin-bottom:20px;
+}
+.sensor-card{
+  background:white;border-radius:12px;
+  padding:18px 14px;text-align:center;
+  border:1px solid #f0f0f0;
+  box-shadow:0 2px 8px rgba(0,0,0,0.05);
+  transition:transform 0.2s;
+}
+.sensor-card:hover{transform:translateY(-2px);}
+.sensor-value{font-size:28px;font-weight:700;color:#1a237e;}
+.sensor-unit{font-size:11px;color:#bbb;margin-top:2px;}
+.sensor-label{font-size:12px;color:#777;margin-top:6px;font-weight:500;}
+.val-ok{color:#2e7d32;}
+.val-warn{color:#f57c00;}
+.val-err{color:#c62828;}
+
+/* ══ BADGES ══════════════════════════ */
+.badge{
+  display:inline-block;padding:2px 10px;
+  border-radius:10px;font-size:10px;
+  font-weight:700;letter-spacing:0.5px;
+  text-transform:uppercase;margin-left:6px;
+}
+.badge-read{background:#eceff1;color:#546e7a;}
+.badge-low{background:#e8f5e9;color:#1b5e20;}
+.badge-high{background:#fff3e0;color:#bf360c;}
+.badge-critical{background:#ffebee;color:#b71c1c;}
+
+/* ══ COMMANDES ══════════════════════ */
+.command-row{
+  display:flex;justify-content:space-between;
+  align-items:center;padding:14px 8px;
+  border-bottom:1px solid #f5f5f5;
+  transition:background 0.15s;border-radius:8px;
+}
+.command-row:last-child{border-bottom:none;}
+.command-row:hover{background:#fafbff;}
+.command-info{flex:1;}
+.command-name{font-size:14px;font-weight:600;margin-bottom:3px;}
+.command-desc{font-size:11px;color:#aaa;}
+
+/* ══ UTILISATEURS ══════════════════ */
+.user-row{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 0;border-bottom:1px solid #f5f5f5;
+}
+.user-row:last-child{border-bottom:none;}
+.user-avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,#1a237e,#3949ab);
+  color:white;display:flex;align-items:center;
+  justify-content:center;font-weight:700;
+  font-size:14px;flex-shrink:0;
+}
+.user-info{flex:1;}
+.user-name{font-size:14px;font-weight:600;}
+.user-meta{font-size:11px;color:#aaa;margin-top:2px;}
+.status-pill{
+  padding:3px 10px;border-radius:10px;
+  font-size:11px;font-weight:700;white-space:nowrap;
+}
+.status-active{background:#e8f5e9;color:#2e7d32;}
+.status-pending{background:#fff3e0;color:#e65100;}
+.status-revoked{background:#ffebee;color:#c62828;}
+.user-actions{display:flex;gap:8px;flex-shrink:0;}
+
+/* ══ TABS ══════════════════════════ */
+.tabs{
+  display:flex;gap:4px;margin-bottom:20px;
+  border-bottom:2px solid #eee;
+}
+.tab{
+  padding:10px 20px;border:none;background:none;
+  cursor:pointer;font-size:13px;font-weight:600;
+  color:#999;border-radius:8px 8px 0 0;
+  transition:all 0.15s;
+}
+.tab:hover{color:#1a237e;background:#f5f7ff;}
+.tab.active{background:#1a237e;color:white;}
+
+/* ══ NOTE CNDP ══════════════════════ */
+.cndp-box{
+  background:#fffde7;border-left:4px solid #ffc107;
+  border-radius:0 8px 8px 0;padding:16px;
+  margin:16px 0;font-size:13px;line-height:1.6;color:#555;
+}
+.cndp-box strong{color:#f57f17;}
+.consent-row{
+  display:flex;align-items:center;gap:8px;
+  margin-top:12px;cursor:pointer;
+  font-size:13px;font-weight:600;
+}
+.consent-row input{width:auto;margin:0;}
+
+/* ══ ENRÔLEMENT ══════════════════════ */
+.sample-grid{display:flex;gap:10px;margin-top:14px;}
+.sample-box{
+  width:60px;height:60px;border-radius:10px;
+  background:#f0f2f5;border:2px dashed #ccc;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;transition:all 0.3s;
+}
+.sample-box.done{
+  background:#e8f5e9;border:2px solid #66bb6a;
+  animation:pop 0.3s ease;
+}
+@keyframes pop{
+  0%{transform:scale(0.8);}
+  60%{transform:scale(1.1);}
+  100%{transform:scale(1);}
+}
+
+/* ══ AUDIT ══════════════════════════ */
+.audit-toolbar{display:flex;gap:10px;margin-bottom:16px;align-items:center;}
+.audit-toolbar input{flex:1;margin:0;}
+.audit-row{
+  display:flex;align-items:center;padding:10px 8px;
+  border-radius:8px;gap:12px;font-size:12px;
+  transition:background 0.15s;
+}
+.audit-row:hover{background:#f9f9f9;}
+.audit-time{color:#bbb;min-width:44px;font-family:monospace;}
+.audit-actor{color:#555;min-width:90px;font-weight:600;}
+.audit-desc{color:#444;flex:1;}
+.audit-event{
+  padding:3px 10px;border-radius:10px;
+  font-size:10px;font-weight:700;
+  min-width:150px;text-align:center;
+  letter-spacing:0.3px;
+}
+.ev-success{background:#e8f5e9;color:#1b5e20;}
+.ev-fail{background:#ffebee;color:#b71c1c;}
+.ev-warn{background:#fff3e0;color:#bf360c;}
+.ev-info{background:#e3f2fd;color:#0d47a1;}
+.chain-ok{
+  display:none;background:#e8f5e9;
+  border:1px solid #a5d6a7;border-radius:10px;
+  padding:14px 18px;color:#1b5e20;
+  font-weight:600;margin-top:16px;
+  font-size:14px;animation:fadeUp 0.3s ease;
+}
+
+/* ══ MODAL ══════════════════════════ */
+.modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.65);z-index:2000;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(3px);
+}
+.modal-overlay.active{display:flex;}
+.modal{
+  background:white;border-radius:20px;
+  padding:36px;max-width:460px;width:94%;
+  text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,0.3);
+  animation:fadeUp 0.3s ease;
+}
+.modal-title{color:#c62828;font-size:20px;font-weight:700;margin-bottom:6px;}
+.modal-sub{font-size:13px;color:#888;margin-bottom:20px;}
+.timer-ring{font-size:48px;font-weight:800;color:#e53935;line-height:1;}
+.timer-label{font-size:11px;color:#ccc;margin-bottom:20px;}
+.steps-list{text-align:left;margin:16px 0;}
+.step-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid #f5f5f5;
+  font-size:13px;
+}
+.step-item:last-child{border-bottom:none;}
+.step-icon{
+  width:38px;height:38px;border-radius:50%;
+  background:#f0f2f5;display:flex;
+  align-items:center;justify-content:center;
+  font-size:17px;flex-shrink:0;
+}
+.step-text strong{display:block;font-size:13px;margin-bottom:2px;}
+.step-text span{font-size:11px;color:#aaa;}
+.step-status{margin-left:auto;font-size:20px;}
+.modal-btns{display:flex;gap:10px;margin-top:20px;}
+.modal-btns .btn{flex:1;padding:13px;}
+
+/* ══ MESSAGES ══════════════════════ */
+.msg{
+  display:none;padding:11px 16px;
+  border-radius:8px;font-size:13px;
+  margin-top:12px;font-weight:500;
+}
+.msg-success{background:#e8f5e9;color:#1b5e20;border-left:4px solid #4caf50;}
+.msg-error{background:#ffebee;color:#b71c1c;border-left:4px solid #ef5350;}
+.msg-info{background:#e3f2fd;color:#0d47a1;border-left:4px solid #42a5f5;}
+.msg-warn{background:#fff3e0;color:#bf360c;border-left:4px solid #ffa726;}
+
+/* ══ FOOTER ══════════════════════════ */
+.footer{
+  background:#0d1b6e;color:rgba(255,255,255,0.6);
+  text-align:center;padding:16px;
+  font-size:12px;margin-top:40px;
+}
+.footer strong{color:rgba(255,255,255,0.9);}
+
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <span>🔒</span>
+    <div class="dot"></div>
+    <span>SCADA Biométrique — Station d'eau potable</span>
+  </div>
+  <div class="navbar-right">
+    <div id="nav-user">
+      <span>👤</span>
+      <span id="nav-username"></span>
+    </div>
+    <button id="btn-logout" onclick="logout()">⬡ Déconnexion</button>
+  </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">Navigation</div>
+    <button class="sidebar-item active"
+            data-screen="screen-console"
+            onclick="showScreen('screen-console')">
+      🖥️ &nbsp; Console SCADA
+    </button>
+    <button class="sidebar-item"
+            data-screen="screen-admin"
+            onclick="showScreen('screen-admin')">
+      👥 &nbsp; Administration
+    </button>
+    <button class="sidebar-item"
+            data-screen="screen-audit"
+            onclick="showScreen('screen-audit')">
+      📋 &nbsp; Journal d'audit
+    </button>
+  </aside>
+
+  <!-- CONTENU -->
+  <main class="main-content">
+
+    <!-- ══ ÉCRAN 1 : LOGIN ══ -->
+    <div id="screen-login" class="screen active">
+      <div class="login-page">
+        <div>
+          <div class="login-box">
+            <div class="login-logo">
+              <div class="login-icon">🔐</div>
+              <h2>Connexion SCADA</h2>
+              <p>Station de traitement d'eau potable</p>
+            </div>
+            <div class="form-group">
+              <label>Identifiant</label>
+              <input type="text" id="login-user"
+                     placeholder="ex: op.alami" value="op.alami">
+            </div>
+            <div class="form-group">
+              <label>Mot de passe</label>
+              <input type="password" id="login-pass"
+                     placeholder="••••••••" value="motdepasse123">
+            </div>
+            <button class="btn btn-primary" onclick="doLogin()">
+              🔓 &nbsp; Se connecter
+            </button>
+            <div id="login-msg" class="msg"></div>
+          </div>
+          <div class="login-hint">
+            Comptes démo :
+            <strong>op.alami</strong> (OPERATOR) |
+            <strong>sup.benali</strong> (SUPERVISOR)<br>
+            Mot de passe : <strong>motdepasse123</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ÉCRAN 2 : CONSOLE ══ -->
+    <div id="screen-console" class="screen">
+      <div class="hero">
+        <div>
+          <h2>Bonjour, <span id="hero-name">Opérateur</span> 👋</h2>
+          <p>Système opérationnel — Dimanche 6 décembre 2026</p>
+        </div>
+        <div class="hero-badge" id="hero-role">OPERATOR</div>
+      </div>
+
+      <div class="sensor-grid">
+        <div class="sensor-card">
+          <div class="sensor-value val-ok">1.2</div>
+          <div class="sensor-unit">mg/L</div>
+          <div class="sensor-label">Chlore résiduel</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-value val-ok">7.3</div>
+          <div class="sensor-unit">pH</div>
+          <div class="sensor-label">pH de l'eau</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-value val-warn">0.8</div>
+          <div class="sensor-unit">NTU</div>
+          <div class="sensor-label">Turbidité ⚠️</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-value val-ok">ON</div>
+          <div class="sensor-unit">&nbsp;</div>
+          <div class="sensor-label">Désinfection ✅</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-value val-ok">ON</div>
+          <div class="sensor-unit">&nbsp;</div>
+          <div class="sensor-label">Pompes ✅</div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-value val-ok">OFF</div>
+          <div class="sensor-unit">&nbsp;</div>
+          <div class="sensor-label">Bypass ✅</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ Commandes SCADA</div>
+
+        <div class="command-row">
+          <div class="command-info">
+            <div class="command-name">
+              Tableau de bord
+              <span class="badge badge-read">READ</span>
+            </div>
+            <div class="command-desc">Mot de passe uniquement</div>
+          </div>
+          <button class="btn btn-read btn-sm"
+                  onclick="execCommand('READ','dashboard')">
+            Consulter
+          </button>
+        </div>
+
+        <div class="command-row">
+          <div class="command-info">
+            <div class="command-name">
+              Vitesse des pompes
+              <span class="badge badge-low">LOW</span>
+            </div>
+            <div class="command-desc">MDP + 1 modalité biométrique</div>
+          </div>
+          <button class="btn btn-low btn-sm"
+                  onclick="execCommand('LOW','pump_speed')">
+            Exécuter
+          </button>
+        </div>
+
+        <div class="command-row">
+          <div class="command-info">
+            <div class="command-name">
+              Seuils d'alarme
+              <span class="badge badge-high">HIGH</span>
+            </div>
+            <div class="command-desc">MDP + 1 modalité + vivacité</div>
+          </div>
+          <button class="btn btn-high btn-sm"
+                  onclick="execCommand('HIGH','alarm_threshold')">
+            Exécuter
+          </button>
+        </div>
+
+        <div class="command-row">
+          <div class="command-info">
+            <div class="command-name">
+              Dosage chlore
+              <span class="badge badge-critical">CRITICAL</span>
+            </div>
+            <div class="command-desc">
+              MDP + visage + empreinte + vivacité + signature
+            </div>
+          </div>
+          <button class="btn btn-critical btn-sm"
+                  onclick="execCommand('CRITICAL','chlorine_dose')">
+            Exécuter
+          </button>
+        </div>
+
+        <div class="command-row">
+          <div class="command-info">
+            <div class="command-name">
+              Arrêt désinfection
+              <span class="badge badge-critical">CRITICAL</span>
+            </div>
+            <div class="command-desc">
+              MDP + visage + empreinte + vivacité + signature
+            </div>
+          </div>
+          <button class="btn btn-critical btn-sm"
+                  onclick="execCommand('CRITICAL','disable_disinfection')">
+            Exécuter
+          </button>
+        </div>
+
+        <div class="command-row">
+          <div class="command-info">
+            <div class="command-name">
+              Activation bypass
+              <span class="badge badge-critical">CRITICAL</span>
+            </div>
+            <div class="command-desc">
+              MDP + visage + empreinte + vivacité + signature
+            </div>
+          </div>
+          <button class="btn btn-critical btn-sm"
+                  onclick="execCommand('CRITICAL','bypass')">
+            Exécuter
+          </button>
+        </div>
+      </div>
+      <div id="console-msg" class="msg"></div>
+    </div>
+
+    <!-- ══ ÉCRAN 3 : ADMIN ══ -->
+    <div id="screen-admin" class="screen">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('tab-users')">
+          👥 Utilisateurs
+        </button>
+        <button class="tab" onclick="switchTab('tab-enroll')">
+          📋 Enrôlement
+        </button>
+      </div>
+
+      <div id="tab-users">
+        <div class="card">
+          <div class="card-title">👥 Gestion des opérateurs</div>
+          <div class="form-group">
+            <input type="text"
+                   placeholder="🔍 Rechercher un opérateur...">
+          </div>
+
+          <div class="user-row">
+            <div class="user-avatar">MA</div>
+            <div class="user-info">
+              <div class="user-name">ALAMI Mohamed</div>
+              <div class="user-meta">
+                OPERATOR · 👤 Visage ✅ · 👆 Empreinte ✅ · Expire: 31/12/2026
+              </div>
+            </div>
+            <span class="status-pill status-active">● ACTIF</span>
+            <div class="user-actions">
+              <button class="btn btn-outline btn-sm"
+                onclick="showMsg('admin-msg',
+                'Opérateur suspendu — accès bloqué.','msg-warn')">
+                Suspendre
+              </button>
+              <button class="btn btn-danger btn-sm"
+                onclick="showMsg('admin-msg',
+                'Révocation — références crypto-effacées.','msg-error')">
+                Révoquer
+              </button>
+            </div>
+          </div>
+
+          <div class="user-row">
+            <div class="user-avatar">SB</div>
+            <div class="user-info">
+              <div class="user-name">BENALI Sara</div>
+              <div class="user-meta">
+                SUPERVISOR · 👤 Visage ✅ · 👆 Empreinte ✅
+              </div>
+            </div>
+            <span class="status-pill status-active">● ACTIF</span>
+            <div class="user-actions">
+              <button class="btn btn-outline btn-sm">Suspendre</button>
+              <button class="btn btn-danger btn-sm">Révoquer</button>
+            </div>
+          </div>
+
+          <div class="user-row">
+            <div class="user-avatar"
+                 style="background:linear-gradient(135deg,#f57c00,#ff9800)">
+              IY
+            </div>
+            <div class="user-info">
+              <div class="user-name">IDRISSI Youssef</div>
+              <div class="user-meta">
+                OPERATOR · 👤 Visage ⏳ · 👆 Empreinte ❌ — Incomplet
+              </div>
+            </div>
+            <span class="status-pill status-pending">● EN ATTENTE</span>
+            <div class="user-actions">
+              <button class="btn btn-low btn-sm"
+                      onclick="switchTab('tab-enroll')">
+                Enrôler
+              </button>
+            </div>
+          </div>
+
+          <div class="user-row">
+            <div class="user-avatar"
+                 style="background:linear-gradient(135deg,#c62828,#e53935)">
+              CF
+            </div>
+            <div class="user-info">
+              <div class="user-name">CHAABI Fatima</div>
+              <div class="user-meta">
+                OPERATOR · Habilitation expirée le 01/12/2026
+              </div>
+            </div>
+            <span class="status-pill status-revoked">● RÉVOQUÉ</span>
+            <div class="user-actions">
+              <button class="btn btn-outline btn-sm"
+                onclick="showMsg('admin-msg',
+                'Réactivation impossible sans nouvelle habilitation.','msg-error')">
+                Réactiver
+              </button>
+            </div>
+          </div>
+          <div id="admin-msg" class="msg"></div>
+        </div>
+      </div>
+
+      <div id="tab-enroll" style="display:none">
+        <div class="card">
+          <div class="card-title">📋 Enrôlement biométrique</div>
+
+          <div class="form-group">
+            <label>Sélectionner l'opérateur</label>
+            <select>
+              <option>IDRISSI Youssef — OPERATOR</option>
+              <option>Nouvel opérateur...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Modalité à enrôler</label>
+            <select id="enroll-modality">
+              <option value="face">👤 Visage (3 à 5 captures)</option>
+              <option value="fingerprint">👆 Empreinte digitale (3 poses)</option>
+            </select>
+          </div>
+
+          <div class="cndp-box">
+            <strong>⚠️ Note d'information CNDP — obligatoire</strong><br><br>
+            Données biométriques collectées pour le contrôle d'accès SCADA,
+            conformément à la délibération CNDP 478-2013 et loi 09-08.
+            Stockées sous forme de
+            <strong>descripteurs chiffrés AES-256-GCM</strong>.
+            Données brutes jamais conservées.
+            Droit d'accès, rectification et suppression garanti.
+            <label class="consent-row">
+              <input type="checkbox" id="consent-check">
+              J'ai lu et j'accepte la note d'information
+            </label>
+          </div>
+
+          <button class="btn btn-primary" onclick="startEnroll()">
+            📷 &nbsp; Démarrer l'enrôlement
+          </button>
+          <div id="enroll-msg" class="msg"></div>
+
+          <div id="enroll-progress" style="display:none;margin-top:16px">
+            <p style="font-size:12px;color:#888;margin-bottom:8px;
+                      font-weight:600;text-transform:uppercase;
+                      letter-spacing:0.5px">
+              Échantillons collectés
+            </p>
+            <div class="sample-grid">
+              <div class="sample-box">📷</div>
+              <div class="sample-box">📷</div>
+              <div class="sample-box">📷</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ÉCRAN 4 : AUDIT ══ -->
+    <div id="screen-audit" class="screen">
+      <div class="card">
+        <div class="card-title">📋 Journal d'audit</div>
+
+        <div class="audit-toolbar">
+          <input type="text"
+                 placeholder="🔍 Filtrer par acteur ou événement...">
+          <button class="btn btn-outline btn-sm"
+                  onclick="verifyChain()">
+            🔗 Vérifier la chaîne
+          </button>
+        </div>
+
+        <div class="audit-row">
+          <span class="audit-time">03:14</span>
+          <span class="audit-event ev-success">AUTH_SUCCESS</span>
+          <span class="audit-actor">op.alami</span>
+          <span class="audit-desc">
+            Connexion réussie — amr: [pwd, face, fingerprint]
+          </span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">03:15</span>
+          <span class="audit-event ev-success">COMMAND_EXECUTED</span>
+          <span class="audit-actor">op.alami</span>
+          <span class="audit-desc">SET_CHLORINE_DOSE → 1.4 mg/L</span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">03:22</span>
+          <span class="audit-event ev-fail">REPLAY_BLOCKED</span>
+          <span class="audit-actor">inconnu</span>
+          <span class="audit-desc">
+            Nonce déjà utilisé — requête rejetée ⚠️
+          </span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">03:35</span>
+          <span class="audit-event ev-fail">AUTH_FAILURE</span>
+          <span class="audit-actor">op.idrissi</span>
+          <span class="audit-desc">
+            Vivacité échouée — photo détectée (liveness_ok=False)
+          </span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">04:01</span>
+          <span class="audit-event ev-warn">FALLBACK_USED</span>
+          <span class="audit-actor">op.alami</span>
+          <span class="audit-desc">
+            Mode dégradé — lecteur empreinte hors service
+          </span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">08:00</span>
+          <span class="audit-event ev-info">ENROLL</span>
+          <span class="audit-actor">enroll.off</span>
+          <span class="audit-desc">
+            Enrôlement visage — IDRISSI Youssef (qualité: 0.87)
+          </span>
+        </div>
+        <div class="audit-row">
+          <span class="audit-time">09:15</span>
+          <span class="audit-event ev-fail">REVOKE</span>
+          <span class="audit-actor">sec.admin</span>
+          <span class="audit-desc">
+            Révocation CHAABI Fatima — habilitation expirée
+          </span>
+        </div>
+
+        <div id="chain-result" class="chain-ok">
+          ✅ Chaîne d'audit intègre — aucune ligne modifiée (7 entrées vérifiées)
+        </div>
+        <div id="audit-msg" class="msg"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL STEP-UP -->
+<div id="modal-stepup" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-title">🔐 Vérification biométrique</div>
+    <div class="modal-sub">
+      Commande : <strong id="modal-command-name"></strong> —
+      Niveau : <strong id="modal-level"></strong>
+    </div>
+
+    <div class="timer-ring" id="modal-timer">60</div>
+    <div class="timer-label">secondes restantes</div>
+
+    <ul class="steps-list">
+      <li class="step-item">
+        <div class="step-icon">📷</div>
+        <div class="step-text">
+          <strong>Visage</strong>
+          <span>Regardez la webcam — vivacité vérifiée</span>
+        </div>
+        <span class="step-status" id="step-face-status"></span>
+      </li>
+      <li class="step-item">
+        <div class="step-icon">👆</div>
+        <div class="step-text">
+          <strong>Empreinte digitale</strong>
+          <span>Posez le doigt sur le lecteur</span>
+        </div>
+        <span class="step-status" id="step-fingerprint-status"></span>
+      </li>
+      <li class="step-item">
+        <div class="step-icon">🔑</div>
+        <div class="step-text">
+          <strong>Signature dispositif</strong>
+          <span>Clé de poste de travail (automatique)</span>
+        </div>
+        <span class="step-status" id="step-device-status"></span>
+      </li>
+    </ul>
+
+    <div id="stepup-msg" class="msg"></div>
+
+    <div class="modal-btns">
+      <button class="btn btn-critical"
+              onclick="simulateVerification()">
+        ✅ Valider
+      </button>
+      <button class="btn btn-outline"
+              onclick="closeModal()">
+        Annuler
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <strong>SCADA Biométrique</strong> —
+  ENSET Mohammedia · Université Hassan II Casablanca<br>
+  Confiance Numérique et accès biométrique · Groupe [NUM] · 2026
+</footer>
+
+<script>
+// ══ ÉTAT ══════════════════════════════
+let currentUser    = null;
+let timerInterval  = null;
+let currentCommand = null;
+let currentLevel   = null;
+
+const USERS = {
+  'op.alami':   {password:'motdepasse123',role:'OPERATOR',    name:'ALAMI Mohamed'},
+  'sup.benali': {password:'motdepasse123',role:'SUPERVISOR',  name:'BENALI Sara'},
+  'enroll.off': {password:'motdepasse123',role:'ENROLLMENT_OFFICER',name:'Agent Enrôlement'},
+  'auditor':    {password:'motdepasse123',role:'AUDITOR',     name:'Auditeur'}
+};
+
+const CMD = {
+  dashboard:            'Tableau de bord',
+  pump_speed:           'Vitesse des pompes',
+  alarm_threshold:      "Seuils d'alarme",
+  chlorine_dose:        'Dosage chlore',
+  disable_disinfection: 'Arrêt désinfection',
+  bypass:               'Activation bypass'
+};
+
+// ══ LOGIN ══════════════════════════════
+function doLogin(){
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const m = document.getElementById('login-msg');
+  if(!u||!p){showEl(m,'⚠️ Remplissez tous les champs.','msg-error');return;}
+  if(!USERS[u]||USERS[u].password!==p){showEl(m,'❌ Identifiants incorrects.','msg-error');return;}
+  currentUser={username:u,...USERS[u]};
+  document.getElementById('nav-user').style.display='flex';
+  document.getElementById('nav-username').textContent=currentUser.name+' ('+currentUser.role+')';
+  document.getElementById('btn-logout').style.display='inline';
+  document.getElementById('sidebar').classList.add('visible');
+  document.getElementById('hero-name').textContent=currentUser.name;
+  document.getElementById('hero-role').textContent=currentUser.role;
+  showEl(m,'✅ Connexion réussie !','msg-success');
+  setTimeout(()=>showScreen('screen-console'),900);
+}
+
+function logout(){
+  currentUser=null;
+  document.getElementById('nav-user').style.display='none';
+  document.getElementById('btn-logout').style.display='none';
+  document.getElementById('sidebar').classList.remove('visible');
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-msg').style.display='none';
+  showScreen('screen-login');
+}
+
+// ══ COMMANDES ══════════════════════════
+function execCommand(level,command){
+  if(level==='READ'){
+    showMsg('console-msg','✅ Tableau de bord consulté — aucun biométrique requis.','msg-success');
+    return;
+  }
+  currentCommand=command;currentLevel=level;
+  openModal(level,command);
+}
+
+// ══ MODAL ══════════════════════════════
+function openModal(level,command){
+  document.getElementById('modal-command-name').textContent=CMD[command]||command;
+  document.getElementById('modal-level').textContent=level;
+  document.getElementById('step-face-status').textContent='';
+  document.getElementById('step-fingerprint-status').textContent='';
+  document.getElementById('step-device-status').textContent='';
+  document.getElementById('stepup-msg').style.display='none';
+  document.getElementById('modal-stepup').classList.add('active');
+  startTimer();
+}
+
+function closeModal(){
+  document.getElementById('modal-stepup').classList.remove('active');
+  clearInterval(timerInterval);
+}
+
+function startTimer(){
+  let s=60;
+  document.getElementById('modal-timer').textContent=s;
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    s--;
+    document.getElementById('modal-timer').textContent=s;
+    if(s<=0){
+      clearInterval(timerInterval);
+      showEl(document.getElementById('stepup-msg'),'⏱️ Délai expiré.','msg-error');
+      setTimeout(closeModal,2000);
+    }
+  },1000);
+}
+
+function simulateVerification(){
+  clearInterval(timerInterval);
+  const m=document.getElementById('stepup-msg');
+  document.getElementById('step-face-status').textContent='✅';
+  setTimeout(()=>{
+    document.getElementById('step-fingerprint-status').textContent='✅';
+    setTimeout(()=>{
+      document.getElementById('step-device-status').textContent='✅';
+      showEl(m,'✅ Vérification réussie ! Commande autorisée.','msg-success');
+      setTimeout(()=>{
+        closeModal();
+        showMsg('console-msg','✅ "'+CMD[currentCommand]+'" exécutée — journalisée.','msg-success');
+      },1500);
+    },800);
+  },800);
+}
+
+// ══ ADMIN ══════════════════════════════
+function switchTab(id){
+  document.getElementById('tab-users').style.display='none';
+  document.getElementById('tab-enroll').style.display='none';
+  document.getElementById(id).style.display='block';
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active',(id==='tab-users'&&i===0)||(id==='tab-enroll'&&i===1));
+  });
+}
+
+function startEnroll(){
+  if(!document.getElementById('consent-check').checked){
+    showMsg('enroll-msg',"⚠️ Acceptez la note d'information CNDP.",'msg-error');return;
+  }
+  showMsg('enroll-msg','📷 Collecte de 3 échantillons...','msg-info');
+  document.getElementById('enroll-progress').style.display='block';
+  let done=0;
+  const boxes=document.querySelectorAll('.sample-box');
+  const iv=setInterval(()=>{
+    if(done<boxes.length){boxes[done].classList.add('done');boxes[done].textContent='✅';done++;}
+    else{
+      clearInterval(iv);
+      showMsg('enroll-msg','✅ Enrôlement terminé — descripteurs chiffrés. Données brutes supprimées.','msg-success');
+    }
+  },1000);
+}
+
+// ══ AUDIT ══════════════════════════════
+function verifyChain(){
+  document.getElementById('chain-result').style.display='block';
+}
+
+// ══ NAVIGATION ═════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.sidebar-item').forEach(item=>{
+    item.classList.toggle('active',item.dataset.screen===id);
+  });
+}
+
+// ══ MESSAGES ═══════════════════════════
+function showMsg(id,text,cls){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.className='msg '+cls;el.textContent=text;el.style.display='block';
+}
+function showEl(el,text,cls){
+  el.className='msg '+cls;el.textContent=text;el.style.display='block';
+}
+
+// ══ EVENTS ═════════════════════════════
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('login-pass')
+    .addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+});
+</script>
+</body>
+</html>
